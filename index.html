@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBG-Adapt — Decision Support System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Leaflet for real map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">🍱 MBG-Adapt</div>
+    <div class="sidebar-tagline">Decision Support System<br>Program Makan Bergizi Gratis</div>
+    <button class="sidebar-close" onclick="closeSidebar()" aria-label="Tutup navigasi">✕</button>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding-bottom:0.5rem;">
+    <div class="nav-section-label">Utama</div>
+    <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+      <span class="status-dot"></span>
+    </div>
+    <div class="nav-item" onclick="showPage('generator')" id="nav-generator">
+      <span class="nav-icon">🔧</span> Menu Generator
+    </div>
+    <div class="nav-section-label">Analisis</div>
+    <div class="nav-item" onclick="showPage('simulasi')" id="nav-simulasi">
+      <span class="nav-icon">⚡</span> Simulasi Krisis
+    </div>
+    <div class="nav-item" onclick="showPage('gizi')" id="nav-gizi">
+      <span class="nav-icon">📈</span> Analisis Gizi
+    </div>
+    <div class="nav-item" onclick="showPage('perbandingan')" id="nav-perbandingan">
+      <span class="nav-icon">⚖️</span> Perbandingan Menu
+    </div>
+    <div class="nav-item" onclick="showPage('resilience')" id="nav-resilience">
+      <span class="nav-icon">🛡️</span> Resilience Score
+    </div>
+    <div class="nav-section-label">Monitoring</div>
+    <div class="nav-item" onclick="showPage('monitoring')" id="nav-monitoring">
+      <span class="nav-icon">🗺️</span> MBG Monitoring
+      <span class="status-dot"></span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div style="font-weight:600;color:var(--text-secondary);margin-bottom:3px;">Riset Mini 2025</div>
+    <div>Sanksi Ekonomi & Hak Kesehatan Pangan</div>
+    <div style="margin-top:6px;color:rgba(255,255,255,0.18);">v2.0 · Badan Gizi Nasional</div>
+  </div>
+</nav>
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- Main -->
+<div id="main-content">
+  <!-- Topbar -->
+  <div id="topbar">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <button id="hamburger" onclick="toggleSidebar()" aria-label="Buka navigasi" style="background:none;border:none;color:var(--text-primary);font-size:1.1rem;cursor:pointer;width:36px;height:36px;align-items:center;justify-content:center;border-radius:8px;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='none'">☰</button>
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard Utama</div>
+        <div class="topbar-subtitle" id="topbar-sub">Ringkasan performa MBG &amp; kondisi ekonomi</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="crisis-badge-topbar" class="badge badge-normal">● Normal</div>
+      <div class="badge" style="background:rgba(59,130,246,0.1);color:var(--accent-blue);border:1px solid rgba(59,130,246,0.2);">📅 Apr 2026</div>
+      <button class="btn-secondary" style="padding:0.32rem 0.75rem;font-size:0.7rem;" onclick="toggleCrisisMode()">⚡ Mode Krisis</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div style="flex:1;overflow-y:auto;">
+
+    <!-- ========== DASHBOARD ========== -->
+    <div class="page active" id="page-dashboard">
+      <!-- Hero -->
+      <div style="background:linear-gradient(135deg,#0f2027 0%,#162035 50%,#203a43 100%);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-50px;right:-50px;width:220px;height:220px;background:radial-gradient(circle,rgba(20,184,166,0.12),transparent 70%);pointer-events:none;"></div>
+        <div style="position:absolute;bottom:-40px;left:25%;width:180px;height:180px;background:radial-gradient(circle,rgba(34,197,94,0.08),transparent 70%);pointer-events:none;"></div>
+        <div style="display:flex;align-items:flex-start;gap:1.5rem;flex-wrap:wrap;">
+          <div style="flex:1;min-width:200px;">
+            <div style="font-family:'Sora',sans-serif;font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:var(--accent-teal);margin-bottom:0.4rem;">Platform Riset Aktif</div>
+            <h1 style="font-size:1.45rem;font-weight:800;line-height:1.25;margin-bottom:0.45rem;">MBG-Adapt <span style="color:var(--accent-teal);">Decision Support</span></h1>
+            <p style="font-size:0.76rem;color:var(--text-secondary);line-height:1.65;max-width:500px;">Platform ini membantu menyusun menu MBG yang tetap bergizi, hemat biaya, dan adaptif saat harga bahan naik atau bahan langka akibat tekanan sanksi ekonomi sepihak.</p>
+          </div>
+          <div style="display:flex;gap:0.7rem;flex-wrap:wrap;align-self:center;">
+            <div style="text-align:center;padding:0.7rem 1rem;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid var(--border);">
+              <div style="font-family:'Sora',sans-serif;font-size:1.35rem;font-weight:800;color:var(--accent-green);">82,9 Jt</div>
+              <div style="font-size:0.62rem;color:var(--text-muted);">Target Penerima</div>
+            </div>
+            <div style="text-align:center;padding:0.7rem 1rem;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid var(--border);">
+              <div style="font-family:'Sora',sans-serif;font-size:1.35rem;font-weight:800;color:var(--accent-teal);">5.800</div>
+              <div style="font-size:0.62rem;color:var(--text-muted);">SPPG Aktif</div>
+            </div>
+            <div style="text-align:center;padding:0.7rem 1rem;background:rgba(255,255,255,0.05);border-radius:10px;border:1px solid var(--border);">
+              <div style="font-family:'Sora',sans-serif;font-size:1.35rem;font-weight:800;color:var(--accent-orange);">38</div>
+              <div style="font-size:0.62rem;color:var(--text-muted);">Provinsi</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="card card-accent-teal fade-in">
+          <div class="card-title">Budget per Porsi</div>
+          <div class="card-value" style="color:var(--accent-teal);">Rp 15.000</div>
+          <div class="card-sub">Standar BGN 2025</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-teal" style="width:75%"></div></div>
+          <div class="card-change change-up">▲ Efisien 75% dari batas maksimal</div>
+        </div>
+        <div class="card card-accent-green fade-in" style="animation-delay:0.07s;">
+          <div class="card-title">Skor Gizi</div>
+          <div class="card-value" style="color:var(--accent-green);">87<span style="font-size:0.95rem;font-weight:600;opacity:0.7;">/100</span></div>
+          <div class="card-sub">Kecukupan gizi harian 25–35%</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-green" style="width:87%"></div></div>
+          <div class="card-change change-up">▲ +4 dari minggu lalu</div>
+        </div>
+        <div class="card card-accent-orange fade-in" style="animation-delay:0.14s;">
+          <div class="card-title">Tingkat Risiko Krisis</div>
+          <div class="card-value" style="color:var(--accent-orange);">23<span style="font-size:0.95rem;font-weight:600;opacity:0.7;">%</span></div>
+          <div class="card-sub">Tekanan harga bahan pokok</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-orange" style="width:23%"></div></div>
+          <div class="card-change change-down">▼ Waspada — harga ayam naik 8%</div>
+        </div>
+        <div class="card card-accent-blue fade-in" style="animation-delay:0.21s;">
+          <div class="card-title">Efisiensi Biaya</div>
+          <div class="card-value" style="color:var(--accent-blue);">92<span style="font-size:0.95rem;font-weight:600;opacity:0.7;">%</span></div>
+          <div class="card-sub">Gizi per rupiah optimal</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-blue" style="width:92%"></div></div>
+          <div class="card-change change-up">▲ Optimal — menu lokal adaptif</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="grid-2" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title" style="font-size:0.92rem;">Tren Biaya &amp; Gizi</div>
+              <div class="section-sub">12 minggu terakhir</div>
+            </div>
+            <span class="chip chip-teal">● Live</span>
+          </div>
+          <div class="chart-frame chart-frame-md"><canvas id="chartTren" height="170"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title" style="font-size:0.92rem;">Ketersediaan Bahan</div>
+              <div class="section-sub">Status stok real-time</div>
+            </div>
+            <span class="chip chip-green">Normal</span>
+          </div>
+          <div class="chart-frame chart-frame-md"><canvas id="chartBahan" height="170"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Bahan table -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="section-header">
+          <div class="section-title" style="font-size:0.92rem;">Status Ketersediaan &amp; Harga Bahan</div>
+          <button class="btn-secondary" style="padding:0.28rem 0.7rem;font-size:0.7rem;" onclick="refreshBahan()">🔄 Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="bahan-table">
+            <thead><tr>
+              <th>Bahan</th><th>Harga/kg</th><th>Perubahan</th><th>Stok</th><th>Status</th>
+            </tr></thead>
+            <tbody id="bahan-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Info cards -->
+      <div class="grid-3">
+        <div class="card" style="border:1px solid rgba(20,184,166,0.18);background:rgba(20,184,166,0.04);">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">🎯</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.83rem;margin-bottom:0.35rem;">Konteks Riset</div>
+          <p style="font-size:0.72rem;color:var(--text-secondary);line-height:1.65;">Platform ini mengkaji dampak sanksi ekonomi sepihak terhadap pemenuhan hak kesehatan &amp; pangan melalui studi kasus program MBG di Indonesia.</p>
+        </div>
+        <div class="card" style="border:1px solid rgba(245,158,11,0.18);background:rgba(245,158,11,0.04);">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">⚠️</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.83rem;margin-bottom:0.35rem;">Indikator Tekanan</div>
+          <p style="font-size:0.72rem;color:var(--text-secondary);line-height:1.65;">Kenaikan harga impor, keterbatasan devisa, dan gangguan rantai pasok global berdampak langsung pada biaya bahan pangan MBG.</p>
+        </div>
+        <div class="card" style="border:1px solid rgba(34,197,94,0.18);background:rgba(34,197,94,0.04);">
+          <div style="font-size:1.4rem;margin-bottom:0.4rem;">💡</div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.83rem;margin-bottom:0.35rem;">Solusi Adaptif</div>
+          <p style="font-size:0.72rem;color:var(--text-secondary);line-height:1.65;">Substitusi bahan lokal, optimasi komposisi menu, dan simulasi krisis membantu mempertahankan standar gizi meski biaya meningkat.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== MENU GENERATOR ========== -->
+    <div class="page" id="page-generator">
+      <div class="grid-2" style="margin-bottom:1.25rem;align-items:start;">
+        <!-- Input panel -->
+        <div>
+          <div class="card" style="position:sticky;top:72px;">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Menu Generator Adaptif</div>
+                <div class="section-sub">Hasilkan menu MBG optimal berdasarkan parameter</div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:0.9rem;">
+              <div class="form-label">Budget per Porsi (Rp)</div>
+              <input class="form-input" type="number" id="gen-budget" value="15000" min="5000" max="30000" oninput="syncBudgetSlider(this.value)">
+              <input type="range" id="gen-budget-slider" min="5000" max="30000" value="15000" step="500"
+                oninput="document.getElementById('gen-budget').value=this.value;" style="margin-top:0.45rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--text-muted);margin-top:2px;"><span>Rp 5.000</span><span>Rp 30.000</span></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.9rem;">
+              <div>
+                <div class="form-label">Target Kalori (kkal)</div>
+                <input class="form-input" type="number" id="gen-kalori" value="450" min="300" max="800">
+              </div>
+              <div>
+                <div class="form-label">Target Protein (gram)</div>
+                <input class="form-input" type="number" id="gen-protein" value="15" min="5" max="40">
+              </div>
+            </div>
+
+            <div style="margin-bottom:0.9rem;">
+              <div class="form-label">Prioritas Optimasi</div>
+              <select class="form-select" id="gen-prioritas">
+                <option value="biaya">Biaya Terendah</option>
+                <option value="gizi" selected>Gizi Optimal</option>
+                <option value="lokal">Bahan Lokal</option>
+                <option value="balance">Seimbang</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:0.9rem;">
+              <div class="form-label" style="margin-bottom:0.45rem;">Bahan Tersedia (klik untuk toggle)</div>
+              <div id="ing-chips" style="display:flex;flex-wrap:wrap;gap:0.35rem;"></div>
+            </div>
+
+            <div style="margin-bottom:1rem;">
+              <div class="form-label">Harga Bahan (Rp/kg)</div>
+              <div id="price-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;max-height:190px;overflow-y:auto;padding-right:2px;"></div>
+            </div>
+
+            <button class="btn-primary" style="width:100%;padding:0.7rem;" onclick="generateMenu()">
+              🔧 Generate Menu Optimal
+            </button>
+          </div>
+        </div>
+
+        <!-- Output panel -->
+        <div>
+          <div id="gen-loading" style="display:none;text-align:center;padding:4rem 2rem;">
+            <div class="spinner" style="width:36px;height:36px;margin:0 auto 1rem;"></div>
+            <div style="color:var(--text-muted);font-size:0.82rem;">Mengoptimalkan menu berdasarkan parameter...</div>
+          </div>
+
+          <div id="gen-empty" style="text-align:center;padding:4rem 2rem;">
+            <div style="font-size:3.5rem;margin-bottom:1rem;opacity:0.6;">🍽️</div>
+            <div style="font-size:0.85rem;color:var(--text-muted);">Isi parameter di sebelah kiri, lalu klik <strong style="color:var(--text-secondary);">Generate Menu</strong></div>
+          </div>
+
+          <div id="gen-result" style="display:none;">
+            <div class="section-header" style="margin-bottom:0.75rem;">
+              <div>
+                <div class="section-title">Hasil Menu Optimal</div>
+                <div class="section-sub" id="gen-result-sub"></div>
+              </div>
+              <span class="badge badge-optimal" id="gen-badge">Optimal</span>
+            </div>
+            <div id="menu-cards-container" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SIMULASI KRISIS ========== -->
+    <div class="page" id="page-simulasi">
+      <div class="grid-2" style="align-items:start;margin-bottom:1.25rem;">
+        <!-- Control panel -->
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="card crisis-bg">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Panel Simulasi Krisis</div>
+                <div class="section-sub">Uji ketahanan menu terhadap tekanan ekonomi</div>
+              </div>
+              <span class="badge badge-normal" id="crisis-mode-badge">Nonaktif</span>
+            </div>
+
+            <div style="margin-bottom:0.9rem;">
+              <div class="form-label">Kenaikan Harga Bahan Pangan</div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button class="btn-secondary" onclick="setCrisisLevel(0)"  id="cbtn-0" style="font-size:0.75rem;padding:0.4rem 0.8rem;">Normal</button>
+                <button class="btn-warning"   onclick="setCrisisLevel(10)" id="cbtn-10" style="font-size:0.75rem;padding:0.4rem 0.8rem;">+10%</button>
+                <button class="btn-warning"   onclick="setCrisisLevel(20)" id="cbtn-20" style="font-size:0.75rem;padding:0.4rem 0.8rem;">+20%</button>
+                <button class="btn-danger"    onclick="setCrisisLevel(40)" id="cbtn-40" style="font-size:0.75rem;padding:0.4rem 0.8rem;">+40%</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:0.9rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:0.3rem;">
+                <span class="form-label" style="margin:0;">Penurunan Budget</span>
+                <span id="budget-cut-label" style="color:var(--accent-orange);font-weight:600;">Turun 0%</span>
+              </div>
+              <input type="range" id="budget-cut-slider" min="0" max="40" value="0" step="5"
+                oninput="updateBudgetCut(this)">
+              <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--text-muted);margin-top:2px;">
+                <span>Normal</span><span>Turun 40%</span>
+              </div>
+            </div>
+
+            <div style="margin-bottom:1rem;">
+              <div class="form-label" style="margin-bottom:0.4rem;">Bahan yang Hilang / Langka (klik toggle)</div>
+              <div id="crisis-unavail-chips" style="display:flex;flex-wrap:wrap;gap:0.35rem;"></div>
+            </div>
+
+            <button class="btn-danger" style="width:100%;padding:0.65rem;" onclick="runSimulation()">
+              ⚡ Jalankan Simulasi
+            </button>
+          </div>
+
+          <!-- Kondisi aktif -->
+          <div class="card" id="crisis-conditions" style="display:none;">
+            <div class="form-label" style="margin-bottom:0.6rem;">Kondisi Simulasi Aktif</div>
+            <div id="crisis-cond-list" style="display:flex;flex-direction:column;gap:0.35rem;"></div>
+          </div>
+        </div>
+
+        <!-- Hasil simulasi -->
+        <div>
+          <div id="sim-result-wrap" style="display:none;">
+            <div class="card" style="margin-bottom:1rem;border:1px solid rgba(239,68,68,0.18);">
+              <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">📊 Perbandingan Sebelum &amp; Sesudah</div>
+              <div style="overflow-x:auto;">
+                <table class="data-table">
+                  <thead><tr><th>Parameter</th><th>Normal</th><th>Pasca Krisis</th><th>Δ</th></tr></thead>
+                  <tbody id="sim-compare-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:1rem;">
+              <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">📊 Visualisasi Perbandingan</div>
+              <div class="chart-frame chart-frame-sm"><canvas id="chartSimulasi" height="160"></canvas></div>
+            </div>
+            <div>
+              <div class="section-title" style="margin-bottom:0.75rem;">🍽️ Menu Alternatif Rekomendasi</div>
+              <div id="sim-alt-menu" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;"></div>
+            </div>
+          </div>
+          <div id="sim-empty" style="text-align:center;padding:4rem 2rem;color:var(--text-muted);">
+            <div style="font-size:3rem;margin-bottom:1rem;opacity:0.6;">⚡</div>
+            <div style="font-size:0.85rem;">Atur parameter krisis di panel kiri, lalu jalankan simulasi</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ANALISIS GIZI ========== -->
+    <div class="page" id="page-gizi">
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="card card-accent-green fade-in">
+          <div class="card-title">Skor Kecukupan Gizi</div>
+          <div class="card-value" style="color:var(--accent-green);" id="ag-gizi-score">87</div>
+          <div class="card-sub">/ 100 poin</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-green" id="ag-gizi-bar" style="width:87%"></div></div>
+        </div>
+        <div class="card card-accent-teal fade-in" style="animation-delay:0.07s;">
+          <div class="card-title">Biaya per Porsi</div>
+          <div class="card-value" style="color:var(--accent-teal);">12.400</div>
+          <div class="card-sub">Rupiah — di bawah anggaran</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-teal" style="width:62%"></div></div>
+        </div>
+        <div class="card card-accent-blue fade-in" style="animation-delay:0.14s;">
+          <div class="card-title">Gizi per Rupiah</div>
+          <div class="card-value" style="color:var(--accent-blue);">7,0</div>
+          <div class="card-sub">Skor gizi / 1.000 Rupiah</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-blue" style="width:78%"></div></div>
+        </div>
+        <div class="card card-accent-orange fade-in" style="animation-delay:0.21s;">
+          <div class="card-title">Total Kalori</div>
+          <div class="card-value" style="color:var(--accent-orange);">512</div>
+          <div class="card-sub">kkal per porsi</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill progress-fill-orange" style="width:68%"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Komposisi Gizi (Makronutrien)</div>
+          <div class="chart-frame chart-frame-md"><canvas id="chartGiziComp" height="210"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Radar Kecukupan Gizi</div>
+          <div class="chart-frame chart-frame-md"><canvas id="chartGiziRadar" height="210"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title" style="font-size:0.92rem;">Tabel Efisiensi Bahan Makanan</div>
+          <div style="display:flex;gap:0.4rem;">
+            <span class="chip chip-green">✓ Paling Efisien</span>
+            <span class="chip chip-red">✗ Paling Boros</span>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr>
+              <th>Bahan</th><th>Kalori/100g</th><th>Protein/100g</th>
+              <th>Harga/kg</th><th>Skor Gizi/Rp</th><th>Bar Efisiensi</th><th>Status</th>
+            </tr></thead>
+            <tbody id="gizi-tabel-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PERBANDINGAN MENU ========== -->
+    <div class="page" id="page-perbandingan">
+      <div style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <div class="section-title">Perbandingan Menu Normal vs Krisis</div>
+              <div class="section-sub">Analisis perubahan komposisi, biaya, dan nilai gizi</div>
+            </div>
+            <button class="btn-primary" style="font-size:0.75rem;padding:0.45rem 1rem;" onclick="generateComparison()">🔄 Bandingkan Ulang</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:1.25rem;">
+        <div class="card" style="border:1px solid rgba(34,197,94,0.2);">
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+            <span class="badge badge-normal">Normal</span>
+            <span style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.88rem;">Menu Standar MBG</span>
+          </div>
+          <div id="compare-normal-menu" style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:0.75rem;line-height:1.6;"></div>
+          <hr class="divider">
+          <div id="compare-normal-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.4rem;"></div>
+        </div>
+        <div class="card" style="border:1px solid rgba(239,68,68,0.2);">
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+            <span class="badge badge-krisis">Krisis +30%</span>
+            <span style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.88rem;">Menu Adaptasi Krisis</span>
+          </div>
+          <div id="compare-krisis-menu" style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:0.75rem;line-height:1.6;"></div>
+          <hr class="divider">
+          <div id="compare-krisis-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.4rem;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Detail Perubahan Komponen Menu</div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Parameter</th><th>Menu Normal</th><th>Menu Krisis</th><th>Perubahan</th><th>Keterangan</th></tr></thead>
+            <tbody id="compare-diff-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Grafik Perbandingan Nilai Gizi</div>
+        <div class="chart-frame chart-frame-md"><canvas id="chartCompare" height="150"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ========== RESILIENCE ========== -->
+    <div class="page" id="page-resilience">
+      <div class="grid-2" style="margin-bottom:1.25rem;align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:0.35rem;">Menu Resilience Score</div>
+            <div class="section-sub" style="margin-bottom:1.25rem;">Skor ketahanan menu terhadap krisis harga &amp; kelangkaan bahan</div>
+
+            <div style="display:flex;justify-content:center;padding:1rem 0;">
+              <div style="position:relative;width:155px;height:155px;">
+                <svg viewBox="0 0 160 160" style="width:100%;height:100%;">
+                  <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="13"/>
+                  <circle cx="80" cy="80" r="68" fill="none" stroke="url(#resilGrad)" stroke-width="13"
+                    stroke-dasharray="427" id="resil-arc" stroke-dashoffset="107"
+                    stroke-linecap="round" transform="rotate(-90 80 80)"/>
+                  <defs>
+                    <linearGradient id="resilGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#14b8a6"/>
+                      <stop offset="100%" stop-color="#22c55e"/>
+                    </linearGradient>
+                  </defs>
+                  <text x="80" y="71" text-anchor="middle" fill="#f0f6ff" font-size="32" font-family="Sora" font-weight="800" id="resil-score-text">75</text>
+                  <text x="80" y="90" text-anchor="middle" fill="#475569" font-size="10" font-family="Plus Jakarta Sans">/100</text>
+                  <text x="80" y="108" text-anchor="middle" fill="#14b8a6" font-size="10" font-family="Plus Jakarta Sans" font-weight="700" id="resil-label">RESILIENT</text>
+                </svg>
+              </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:0.75rem;margin-bottom:0.75rem;">
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:0.3rem;">Interpretasi Skor</div>
+              <div id="resil-interpret" style="font-size:0.78rem;color:var(--text-secondary);line-height:1.6;">Menu memiliki ketahanan baik. Dapat bertahan hingga kenaikan harga 25% tanpa mengorbankan standar gizi.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-label" style="margin-bottom:0.6rem;font-size:0.78rem;">Simulasi Ketahanan</div>
+            <div style="margin-bottom:0.8rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:0.25rem;">
+                <span style="color:var(--text-secondary);">Kenaikan Harga</span>
+                <span id="resil-price-label" style="color:var(--accent-teal);font-weight:600;">0%</span>
+              </div>
+              <input type="range" id="resil-price-slider" min="0" max="80" value="0" oninput="updateResilience(this.value)">
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:0.25rem;">
+                <span style="color:var(--text-secondary);">Bahan Hilang</span>
+                <span id="resil-missing-label" style="color:var(--accent-orange);font-weight:600;">0 bahan</span>
+              </div>
+              <input type="range" id="resil-missing-slider" min="0" max="5" value="0" oninput="updateResilience2(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Breakdown Skor per Dimensi</div>
+            <div id="resil-breakdown" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:0.75rem;font-size:0.92rem;">Riwayat Skor (Mingguan)</div>
+            <div class="chart-frame chart-frame-sm"><canvas id="chartResilHistory" height="155"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== MONITORING ========== -->
+    <div class="page" id="page-monitoring">
+      <!-- KPI top -->
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="card card-accent-teal" style="padding:1rem;">
+          <div class="card-title">Total Penerima</div>
+          <div class="card-value" style="color:var(--accent-teal);font-size:1.35rem;">20,1 Jt</div>
+          <div class="card-sub">Per April 2026</div>
+        </div>
+        <div class="card card-accent-green" style="padding:1rem;">
+          <div class="card-title">SPPG Aktif</div>
+          <div class="card-value" style="color:var(--accent-green);font-size:1.35rem;">5.800</div>
+          <div class="card-sub">Di 38 Provinsi</div>
+        </div>
+        <div class="card card-accent-blue" style="padding:1rem;">
+          <div class="card-title">Lapangan Kerja</div>
+          <div class="card-value" style="color:var(--accent-blue);font-size:1.35rem;">290 Rb</div>
+          <div class="card-sub">Dapur &amp; operasional</div>
+        </div>
+        <div class="card card-accent-orange" style="padding:1rem;">
+          <div class="card-title">Kasus Keracunan</div>
+          <div class="card-value" style="color:var(--accent-orange);font-size:1.35rem;">10.000+</div>
+          <div class="card-sub">Perlu evaluasi segera</div>
+        </div>
+      </div>
+
+      <!-- Map header -->
+      <div class="card" style="padding:0.9rem 1.25rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="section-title" style="font-size:0.92rem;">Peta Persebaran MBG Indonesia</div>
+            <div class="section-sub">Klik marker provinsi untuk detail status MBG · Data: BGN April 2026</div>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            <span class="chip chip-green">● Optimal</span>
+            <span class="chip chip-teal">● Normal</span>
+            <span class="chip chip-orange">● Waspada</span>
+            <span class="chip chip-red">● Krisis</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaflet Map -->
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.25rem;border-radius:var(--radius);">
+        <div id="leaflet-map"></div>
+      </div>
+
+      <!-- Provinsi table -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title" style="font-size:0.92rem;">Data MBG per Provinsi</div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input class="form-input" style="width:180px;padding:0.32rem 0.65rem;" placeholder="🔍 Cari provinsi..." oninput="filterProvinsi(this.value)">
+            <select class="form-select" style="width:130px;padding:0.32rem 0.5rem;" onchange="sortProvinsi(this.value)">
+              <option value="penerima">Sort: Penerima</option>
+              <option value="sppg">Sort: SPPG</option>
+              <option value="status">Sort: Status</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr>
+              <th>Provinsi</th><th>Penerima Manfaat</th><th>SPPG Aktif</th>
+              <th>Target SPPG</th><th>Capaian</th><th>Status MBG</th><th>Keracunan</th>
+            </tr></thead>
+            <tbody id="provinsi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main-content -->
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/state-data.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/generator-simulasi.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/monitoring.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>
